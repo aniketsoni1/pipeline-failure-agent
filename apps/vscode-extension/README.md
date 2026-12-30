@@ -25,10 +25,10 @@ The extension and the `pipeline-agent` command-line tool use the same core, so b
 - **First real error** - separates the first meaningful error from the errors it causes later.
 - **Root-cause report** - ranked explanations with a visible score from 0 to 1.
 - **Labeled evidence** - each finding is marked `confirmed`, `strong_correlation`, `inference`, `assumption` or `missing_information`.
-- **Comparison with a good run** - shown in the recorded examples. For your own logs it needs the command-line tool and a small metadata file.
+- **Comparison with a good run** - shown in the recorded examples. For your own `run.log`, put a `run.meta.json` with `{ "baseline": "good.log" }` next to it.
 - **Works on a log file** - run it on the open `.log` file, or right-click a `.log` file in the Explorer.
 - **Markdown report** - save the full report as a `.md` file.
-- **Masked secrets** - passwords, tokens and personal data are masked before the analysis starts.
+- **Masked secrets** - passwords, tokens, keys and e-mail addresses are masked before the analysis starts. This is a safety net for known shapes, so still look at a report before you share it.
 - **Sample failures** - the side panel contains four recorded failures, so you can try the report without a real incident.
 
 ## Getting started
@@ -46,6 +46,7 @@ Click the **Pipeline Failure Agent** icon in the Activity Bar. **Connections** l
 | You have… | Do this |
 | --- | --- |
 | A local log file | Open the `.log` file and run **Pipeline Agent: Investigate Active Log File** - or right-click the file in the Explorer. |
+| A dbt project | Run **Pipeline Agent: Investigate Run…**, choose `dbt`, then the `target` folder. |
 | No incident at hand | Click one of the recorded examples in **Recorded Examples**. |
 
 All actions are also in the Command Palette (`Cmd`/`Ctrl`+`Shift`+`P` → type "Pipeline Agent").
@@ -63,7 +64,7 @@ The report panel opens with the ranked root-cause hypotheses, each with its conf
 | Command | Description |
 | --- | --- |
 | `Pipeline Agent: Investigate Active Log File` | Analyze the log in the active editor |
-| `Pipeline Agent: Investigate Run…` | Open one of the recorded platform examples by id |
+| `Pipeline Agent: Investigate Run…` | Choose a log file or a dbt `target` folder, or open a recorded platform example by id |
 | `Pipeline Agent: Export Incident Report` | Save the last report as Markdown |
 | `Pipeline Agent: Create Jira Issue from Report` | Show the approval step (sample data, no real issue) |
 | `Pipeline Agent: Refresh` | Reload the side panel |

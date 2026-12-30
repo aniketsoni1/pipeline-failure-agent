@@ -13,22 +13,23 @@
 
 | Data | Where it goes | Notes |
 | --- | --- | --- |
-| Log content | In-memory, redacted | Truncated at `security.maxLogChars` (default 200k). |
+| Log content | In-memory, redacted | Read completely, never written to disk by the tool. |
 | Query text / DB metadata | In-memory, redacted | No raw business rows; MongoDB values excluded by default. |
 | Credentials | Provider only | Never written to config, reports, logs, or history. |
 | Reports you export | Where you save them | You control the destination. |
-| AI context (if enabled) | Your configured provider | Redacted + injection-wrapped; you can preview, mask fields, and exclude files; approval required per request. |
+| AI context | Nowhere in this version | No provider is included. |
 
 ## Retention & deletion
 
-- Configurable retention (`security.retentionDays`, default 7) governs any cached
-  diagnostic data.
-- Cached diagnostic data lives under `~/.pfa/` (override with `PFA_HOME`). Delete
-  that directory to purge all local state.
-- No hidden caches: reports exist only where you write them.
+- Nothing about a run is kept. Reports exist only where you write them.
+- `~/.pfa/` (override with `PFA_HOME`) holds the configuration of the command-line
+  tool and nothing else. Delete that directory to remove all local state.
+- `security.maxLogChars` and `security.retentionDays` are reserved names in the
+  configuration. They have no effect in this version.
 
 ## AI controls
 
-Enable/disable per provider and model; require approval before requests; cap token
-usage; mask named fields; exclude file globs; or disable remote AI entirely. With
-AI disabled (the default) the product is fully functional.
+This version contains no AI provider, so nothing can be sent. The interface for a
+later one already has these rules: enable/disable per provider and model; require approval before requests; cap
+token usage; mask named fields; exclude file globs; or disable remote AI entirely.
+With AI disabled (the default) the product is fully functional.
