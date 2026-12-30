@@ -61,3 +61,50 @@ describe('injection defense', () => {
     expect(wrapped).toContain('flagged for possible injection');
   });
 });
+
+describe('secrets that version 0.1.2 left in a report', () => {
+  // Put together at runtime, so that no secret-shaped text is in the source.
+  const glue = (...parts: string[]) => parts.join('');
+
+  it.each([
+    ['a password in JSON', '{"user": "app", "password": "Tr0ub4dor3"}', 'Tr0ub4dor3'],
+    ['a secret in a Python dict', "{'client_secret': 'abc123def456'}", 'abc123def456'],
+    ['a prefixed variable', 'export SNOWFLAKE_PASSWORD=Tr0ub4dor3', 'Tr0ub4dor3'],
+    ['a Databricks token', glue('using dapi', '0a1b'.repeat(8)), glue('0a1b', '0a1b')],
+    ['an OpenAI or Anthropic key', glue('key sk-', 'ant-api03-AAAA0000AAAA0000'), 'AAAA0000'],
+    ['a Google key', glue('AIza', 'A0b1'.repeat(8)), 'A0b1A0b1'],
+    ['a fine-grained GitHub token', glue('github', '_pat_', 'A0b1'.repeat(8)), 'A0b1A0b1'],
+    ['an Azure storage key', glue('AccountKey=', 'A0b1'.repeat(16), '=='), 'A0b1A0b1'],
+    ['an Azure signature', glue('https://x.blob.core.windows.net/c?sv=2024&sig=', 'A0b1%2F'.repeat(6)), 'A0b1%2F'],
+    ['a temporary AWS key', glue('ASIA', 'A1'.repeat(8)), 'A1A1A1'],
+  ])('masks %s', (_name, text, secret) => {
+    expect(redactText(text).text).not.toContain(secret);
+  });
+
+  it('masks a private key that spans several lines of a log', () => {
+    const lines = [
+      'INFO loading key',
+      glue('-----BEGIN RSA ', 'PRIVATE KEY-----'),
+      'MIIEowIBAAKCAQEA0123456789',
+      'abcdefghijklmnopqrstuvwxyz',
+      glue('-----END RSA ', 'PRIVATE KEY-----'),
+      'INFO key loaded',
+    ];
+    const { events } = redactLogEvents(
+      lines.map((message, seq) => ({ seq, severity: 'info' as const, message, redacted: false })),
+    );
+    const text = events.map((e) => e.message).join('\n');
+    expect(text).not.toContain('MIIEowIBAAKCAQEA');
+    expect(text).not.toContain('abcdefghijklmnop');
+    expect(text).toContain('INFO key loaded');
+  });
+
+  it.each([
+    'password: required',
+    'token expired for user',
+    'INFO secret scanning finished',
+    'SELECT token FROM sessions',
+  ])('leaves ordinary text alone: %s', (text) => {
+    expect(redactText(text, 'standard').text).toBe(text);
+  });
+});

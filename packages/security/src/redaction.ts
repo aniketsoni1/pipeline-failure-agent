@@ -13,12 +13,24 @@ export type RedactionLevel = 'strict' | 'standard' | 'none';
 interface Rule {
   name: string;
   re: RegExp;
-  replace: (m: string) => string;
+  /** Gets the match and its groups, like the callback of `String.replace`. */
+  replace: (m: string, ...groups: string[]) => string;
   /** Only applied at 'strict' (e.g. broad PII like emails). */
   strictOnly?: boolean;
 }
 
 const mask = (label: string) => () => `«${label}:REDACTED»`;
+
+/**
+ * `name = value` in all the forms logs have: shell, INI, JSON, YAML and Python
+ * dictionaries. The name may have a prefix (SNOWFLAKE_PASSWORD) and quotes.
+ */
+const SECRET_ASSIGNMENT =
+  /((?:\b|_)(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|account[_-]?key|client[_-]?secret|private[_-]?key)(?:_?(?:key|value|\d+))?["']?\s*[=:]\s*["']?)([^\s"',;}&]{4,})/gi;
+
+/** Words that describe a secret. Masking them would hide the cause of a failure. */
+const NOT_A_VALUE =
+  /^(?:required|missing|invalid|expired|revoked|empty|null|none|true|false|undefined|unknown|not|str|string)$/i;
 
 const RULES: Rule[] = [
   // Connection strings (scheme://user:pass@host) — keep scheme + host, drop creds.
@@ -28,7 +40,7 @@ const RULES: Rule[] = [
     replace: (m) => m.replace(/:\/\/([^\s:@/]+):([^\s@/]+)@/, '://«USER»:«SECRET»@'),
   },
   // AWS access key id
-  { name: 'aws_access_key_id', re: /\bAKIA[0-9A-Z]{16}\b/g, replace: mask('AWS_KEY') },
+  { name: 'aws_access_key_id', re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, replace: mask('AWS_KEY') },
   // AWS secret access key (heuristic: 40 char base64-ish following secret hints)
   {
     name: 'aws_secret',
@@ -36,7 +48,25 @@ const RULES: Rule[] = [
     replace: (m) => m.replace(/([A-Za-z0-9/+]{40})/, '«AWS_SECRET:REDACTED»'),
   },
   // GitHub tokens
-  { name: 'github_token', re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, replace: mask('GITHUB_TOKEN') },
+  {
+    name: 'github_token',
+    re: /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g,
+    replace: mask('GITHUB_TOKEN'),
+  },
+  // Databricks, GitLab and npm tokens
+  {
+    name: 'platform_token',
+    re: /\b(?:dapi[0-9a-f]{32}(?:-\d+)?|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{30,})\b/g,
+    replace: mask('TOKEN'),
+  },
+  // Keys of AI providers and Google. The digit keeps names such as sk-learn-... out.
+  {
+    name: 'api_key',
+    re: /\b(?:sk-(?=[A-Za-z_-]*\d)[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,})/g,
+    replace: mask('API_KEY'),
+  },
+  // Signature of an Azure storage link
+  { name: 'azure_sas', re: /([?&]sig=)[^&\s"']{8,}/gi, replace: (_m, head) => `${head}«SIGNATURE:REDACTED»` },
   // Slack tokens
   { name: 'slack_token', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, replace: mask('SLACK_TOKEN') },
   // JWTs
@@ -60,8 +90,9 @@ const RULES: Rule[] = [
   // Generic key=value secrets
   {
     name: 'generic_secret_kv',
-    re: /\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret|private[_-]?key)\b\s*[=:]\s*['"]?([^\s'"]{4,})['"]?/gi,
-    replace: (m) => m.replace(/([=:]\s*['"]?)[^\s'"]{4,}/, '$1«SECRET:REDACTED»'),
+    re: SECRET_ASSIGNMENT,
+    replace: (m, head, value) =>
+      NOT_A_VALUE.test(value ?? '') || value?.startsWith('«') ? m : `${head}«SECRET:REDACTED»`,
   },
   // Emails (strict only — often benign in logs, but PII)
   {
@@ -83,12 +114,9 @@ export function redactText(input: string, level: RedactionLevel = 'strict'): Red
   const hits: string[] = [];
   for (const rule of RULES) {
     if (rule.strictOnly && level !== 'strict') continue;
-    if (rule.re.test(text)) {
-      hits.push(rule.name);
-      rule.re.lastIndex = 0;
-      text = text.replace(rule.re, (m) => rule.replace(m));
-    }
-    rule.re.lastIndex = 0;
+    const next = text.replace(rule.re, (m: string, ...groups: string[]) => rule.replace(m, ...groups));
+    if (next !== text) hits.push(rule.name);
+    text = next;
   }
   return { text, hits };
 }
@@ -104,7 +132,19 @@ export function redactLogEvents(events: LogEvent[], level: RedactionLevel = 'str
   hitCount: number;
 } {
   let hitCount = 0;
+  // A log is read line by line, but a private key covers many lines. Without
+  // this, only its first line would look like a key.
+  let insideKey = false;
   const out = events.map((ev) => {
+    if (level !== 'none') {
+      const begins = /-----BEGIN[A-Z ]*PRIVATE KEY-----/.test(ev.message);
+      const ends = /-----END[A-Z ]*PRIVATE KEY-----/.test(ev.message);
+      if (begins || insideKey) {
+        if (begins) hitCount += 1;
+        insideKey = !ends;
+        return { ...ev, message: '«PRIVATE_KEY:REDACTED»', redacted: true };
+      }
+    }
     const r = redactText(ev.message, level);
     hitCount += r.hits.length;
     return { ...ev, message: r.text, redacted: ev.redacted || r.hits.length > 0 };
