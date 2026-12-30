@@ -63,9 +63,13 @@ export class ReportPanel {
 </style></head><body>
   <h2>${esc(inc.title)}</h2>
   <p>${esc(inc.summary)}</p>
-  <p>Platform <code>${inc.primaryPlatform}</code> · Category <code>${inc.category}</code> · Confidence <b>${inc.confidence}</b></p>
+  ${
+    hyp
+      ? `<p>Platform <code>${inc.primaryPlatform}</code> · Category <code>${inc.category}</code> · Confidence <b>${inc.confidence}</b></p>
   <h3>Root-cause hypotheses</h3>
-  ${hyp}
+  ${hyp}`
+      : ''
+  }
   ${related ? `<h3>Related incidents</h3><ul>${related}</ul>` : ''}
   ${inv.notes.length ? `<h3>Notes</h3><ul>${inv.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
 </body></html>`;

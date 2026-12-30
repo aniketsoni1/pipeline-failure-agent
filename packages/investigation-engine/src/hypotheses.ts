@@ -1,5 +1,6 @@
 import {
   CATEGORY_LABELS,
+  logLineOf,
   shortId,
   type ChangeEvent,
   type Confidence,
@@ -52,8 +53,9 @@ export function buildHypotheses(inp: HypothesisInputs): RootCauseHypothesis[] {
     evidence.push({
       id: shortId('e-earliest' + earliest.event.seq),
       kind: 'confirmed',
-      statement: `Earliest meaningful error (line ${earliest.event.seq}): ${earliest.event.message}`,
+      statement: `Earliest meaningful error (line ${logLineOf(earliest.event)}): ${earliest.event.message}`,
       logSeq: earliest.event.seq,
+      logLine: logLineOf(earliest.event),
       codeRef: earliest.match?.codeRef,
     });
   }
@@ -79,7 +81,9 @@ export function buildHypotheses(inp: HypothesisInputs): RootCauseHypothesis[] {
       evidence.push({
         id: shortId('e-token' + token),
         kind: 'inference',
-        statement: `Failure centers on "${token}"; no correlated change was found in connected systems.`,
+        statement: changes.length
+          ? `Failure centers on "${token}"; no correlated change was found in the change events that were searched.`
+          : `Failure centers on "${token}". Changes in other systems were not searched.`,
       });
     }
   }

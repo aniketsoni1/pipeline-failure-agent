@@ -16,12 +16,25 @@ export interface EvidenceOptions {
   correlate?: boolean;
 }
 
+/**
+ * These connectors still read recorded samples (see README, "Connectors"). Their change events and
+ * incidents belong to the sample runs. They must never appear in a report about somebody's own files.
+ */
+export const SAMPLE_PLATFORMS: ReadonlySet<Platform> = new Set<Platform>([
+  'databricks',
+  'snowflake',
+  'github',
+  'github-actions',
+  'mongodb',
+  'jira',
+]);
+
 export async function investigateRun(
   ctx: ConnectorContext,
   run: RunDetail,
   opts: EvidenceOptions = {},
 ): Promise<Investigation> {
-  const correlate = opts.correlate ?? true;
+  const correlate = (opts.correlate ?? true) && SAMPLE_PLATFORMS.has(run.platform);
   const changes = [];
   const relatedIssues = [];
 

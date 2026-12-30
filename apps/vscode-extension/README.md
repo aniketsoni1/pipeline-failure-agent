@@ -5,133 +5,95 @@
 [![Build](https://img.shields.io/github/actions/workflow/status/aniketsoni1/pipeline-failure-agent/ci.yml?branch=main&label=build)](https://github.com/aniketsoni1/pipeline-failure-agent/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/aniketsoni1/pipeline-failure-agent/blob/main/LICENSE)
 
-Investigate failed data pipelines, jobs, queries and workflows **without leaving VS Code**. Point it at a failed run or a log file and it isolates the earliest meaningful failure from cascading noise, classifies it, compares the failed run against a healthy baseline, correlates root causes across platforms, and produces a ranked, **evidence-labeled** incident report — right inside an editor panel.
+Open a failed run's log file, or a dbt project's run artifacts, and the extension looks for the **first meaningful error** instead of the hundred errors that follow it. It classifies the error and writes a ranked report in which every finding says **how well it is supported**.
 
-> **Deterministic-first and private by design.** All analysis runs locally, secrets and PII are redacted before anything is inspected, and there is **no telemetry**. AI assistance is entirely optional and **off by default** — the full investigation works without it.
+> **Did you share a report from version 0.1.2 or older?** It can contain passwords or tokens from your log. [Read what to do](https://github.com/aniketsoni1/pipeline-failure-agent/blob/main/docs/advisories/secrets-in-reports.md).
 
-The extension is a thin UI over the **same shared core** as the `pipeline-agent` CLI (`@pfa/agent`, `@pfa/investigation-engine`, connectors, security, reporting), so the two tools always agree — no investigation logic is duplicated here.
+> **Rules first, and private.** The analysis runs on your computer. Secrets and mail addresses are masked before anything is inspected. There is **no telemetry**, and version 0.1 makes **no network requests**.
 
-<!--
-SCREENSHOTS — drop PNGs into apps/vscode-extension/media/screenshots/ and
-uncomment the block in the "Screenshots" section near the bottom.
-Recommended captures (1200–1600px wide, light or dark theme, consistent):
-  1. report-webview.png  — the ranked hypotheses + confidence report panel
-  2. activity-bar.png    — Connections + Recent Failures trees in the sidebar
-  3. investigate-log.png — right-click a .log file → Investigate Active Log File
-  4. jira-approval.png   — the approval modal before a Jira issue is created
--->
+The extension and the `pipeline-agent` command-line tool use the same core, so both give the same answer.
+
+## What works today
+
+| Source | Status in version 0.1 |
+| --- | --- |
+| Local log files (Python, SQL, dbt) | Works with your own files |
+| dbt artifacts (`run_results.json`, `manifest.json`) | Works with your own files |
+| GitHub Actions, Databricks, Snowflake, MongoDB, Jira | **Sample data only.** These connectors run on recorded examples and show how findings from several systems fit together. They do not connect to a real account yet |
+| AI explanations | Prepared in the settings, but no provider is included yet |
 
 ## Features
 
-- **Root-cause report panel** — ranked hypotheses with a transparent `0..1` confidence score, rendered in an interactive webview.
-- **Evidence labeling** — every finding is tagged `confirmed`, `strong_correlation`, `inference`, `assumption`, or `missing_information`, so you always know how much to trust it.
-- **Earliest-failure isolation** — separates the first meaningful error from the cascade of downstream noise it triggers.
-- **Failed-vs-baseline diff** — compares a failed run against a known-good run to surface what actually changed.
-- **Cross-platform correlation** — connects failures across Databricks, Snowflake, dbt, GitHub, MongoDB and Jira to find a shared root cause.
-- **Activity Bar panel** — **Connections** and **Recent Failures** tree views; click a failure to investigate it.
-- **Investigate a log file** — run against the active `.log` editor, or right-click any `.log` file in the Explorer.
-- **Investigate a run by id** — pick a platform and enter a run / query / operation id.
-- **Markdown incident report** — export the full report to a `.md` file with one command.
-- **Approval-gated Jira issues** — file an incident to Jira, but **only after an explicit confirmation** — no silent writes.
-- **Secret / PII redaction** — deny-by-default redaction runs at every ingest boundary, before any analysis.
-- **Optional AI** — off by default; when enabled it only summarizes/ranks and can never trigger a write.
+- **First real error** - separates the first meaningful error from the errors it causes later.
+- **Root-cause report** - ranked explanations with a visible score from 0 to 1.
+- **Labeled evidence** - each finding is marked `confirmed`, `strong_correlation`, `inference`, `assumption` or `missing_information`.
+- **Comparison with a good run** - shown in the recorded examples. For your own `run.log`, put a `run.meta.json` with `{ "baseline": "good.log" }` next to it.
+- **Works on a log file** - run it on the open `.log` file, or right-click a `.log` file in the Explorer.
+- **Markdown report** - save the full report as a `.md` file.
+- **Masked secrets** - passwords, tokens, keys and e-mail addresses are masked before the analysis starts, also in JSON, in commands and over several lines. It is a safety net: a secret that has no name and no known form cannot be recognised, so look at a report before you share it.
+- **Sample failures** - the side panel contains four recorded failures, so you can try the report without a real incident.
 
-## Getting Started
+## Getting started
 
 ### 1. Install
 
-Search **"Pipeline Failure Agent"** in the VS Code Extensions panel, or install from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=AniketSoni.pipeline-failure-agent-vscode).
+Search **"Pipeline Failure Agent"** in the VS Code Extensions panel, or run `code --install-extension AniketSoni.pipeline-failure-agent-vscode`.
 
 ### 2. Open the panel
 
-Click the **Pipeline Failure Agent** icon in the Activity Bar. You'll see two tree views: **Connections** (the platforms available to investigate) and **Recent Failures**.
+Click the **Pipeline Failure Agent** icon in the Activity Bar. **Connections** lists the sources from the table above. **Recorded Examples** contains four recorded examples in this version.
 
 ### 3. Investigate a failure
 
-Choose whichever fits what you have:
-
 | You have… | Do this |
 | --- | --- |
-| A local log file | Open the `.log` file and run **Pipeline Agent: Investigate Active Log File** — or right-click the file in the Explorer. |
-| A platform run | Run **Pipeline Agent: Investigate Run…**, pick the platform, and paste the run / query / operation id. |
-| A failure in the sidebar | Click it in **Recent Failures** (hover → the inline investigate action). |
+| A local log file | Open the `.log` file and run **Pipeline Agent: Investigate Active Log File** - or right-click the file in the Explorer. |
+| A dbt project | Run **Pipeline Agent: Investigate Run…**, choose `dbt`, then the `target` folder. |
+| No incident at hand | Click one of the recorded examples in **Recorded Examples**. |
 
-All actions are also in the Command Palette (<kbd>Cmd/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → type "Pipeline Agent").
+All actions are also in the Command Palette (`Cmd`/`Ctrl`+`Shift`+`P` → type "Pipeline Agent").
 
 ### 4. Read the report
 
 The report panel opens with the ranked root-cause hypotheses, each with its confidence score and labeled evidence. Where a baseline is available, the failed-vs-healthy diff is shown inline.
 
-### 5. Export or file it
+### 5. Export it
 
-- **Pipeline Agent: Export Incident Report** writes the full report to a Markdown file.
-- **Pipeline Agent: Create Jira Issue from Report** opens an approval modal first, then files the incident to Jira.
+**Pipeline Agent: Export Incident Report** writes the full report to a Markdown file. **Pipeline Agent: Create Jira Issue from Report** shows how the approval step works. It runs on sample data and does not create a real issue yet.
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
 | `Pipeline Agent: Investigate Active Log File` | Analyze the log in the active editor |
-| `Pipeline Agent: Investigate Run…` | Analyze a platform run by id |
+| `Pipeline Agent: Investigate Run…` | Choose a log file or a dbt `target` folder, or open a recorded platform example by id |
 | `Pipeline Agent: Export Incident Report` | Save the last report as Markdown |
-| `Pipeline Agent: Create Jira Issue from Report` | File the incident to Jira (approval-gated) |
-| `Pipeline Agent: Refresh` | Re-scan connections and recent failures |
+| `Pipeline Agent: Create Jira Issue from Report` | Show the approval step (sample data, no real issue) |
+| `Pipeline Agent: Refresh` | Reload the side panel |
 
 ## Settings
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `pfa.redaction` | `strict` | Secret/PII redaction level applied before analysis (`strict` \| `standard` \| `none`). |
-| `pfa.correlate` | `true` | Correlate change events and historical incidents across connectors. |
-| `pfa.ai.enabled` | `false` | Enable optional AI-assisted explanation. Local analysis always runs regardless. |
-| `pfa.ai.provider` | `""` | AI provider id (only used when `pfa.ai.enabled` is `true`). |
+| `pfa.redaction` | `strict` | What is masked: `strict`, `standard` (mail addresses stay) or `none`. User settings only |
+| `pfa.correlate` | `true` | Look for related changes and earlier incidents (sample data for the platforms) |
+| `pfa.ai.enabled` | `false` | Reserved for an optional explanation step. No provider is included yet |
+| `pfa.ai.provider` | `""` | Reserved for the provider name |
 
 ## Privacy
 
-Analysis runs locally in your VS Code environment. Secrets and PII are redacted before any content is inspected, credentials are stored only in VS Code **SecretStorage** (never written to `settings.json` or logs), and the extension sends **no telemetry**. The only outbound calls are to the platforms you explicitly connect (e.g. Jira, when you approve an issue). AI is off unless you turn it on, and even then it can never initiate a write.
+The analysis runs in your VS Code environment. Secrets and mail addresses are masked before any content is inspected. Version 0.1 makes no network requests and sends **no telemetry**. A later version that connects to a platform will ask you first.
+
+See the full [privacy policy](https://aniketsoni.com/extensions/privacy/) for details.
 
 ## Requirements
 
 - VS Code **1.85** or later.
-- A failed pipeline/job log file, or access to a supported platform run (Databricks, Snowflake, dbt, GitHub, MongoDB, Jira).
-- *(Optional)* an AI provider, only if you enable `pfa.ai.enabled`.
+- A log file of a failed run, or dbt run artifacts.
 
-## Contributing
+## Links
 
-Issues and pull requests are welcome at [github.com/aniketsoni1/pipeline-failure-agent](https://github.com/aniketsoni1/pipeline-failure-agent).
-
-To run the extension from source:
-
-```bash
-# from the monorepo root: install workspace deps first
-npm install
-cd apps/vscode-extension
-npm install
-npm run build      # bundles src + shared core via esbuild
-```
-
-Then press <kbd>F5</kbd> in VS Code to launch an Extension Development Host.
-
-## License
-
-[Apache-2.0](https://github.com/aniketsoni1/pipeline-failure-agent/blob/main/LICENSE) — free to use, modify, and distribute.
-
-## Screenshots
-
-<!--
-Uncomment once you've added images to media/screenshots/ (see note at top).
-
-### Root-cause report
-![Ranked hypotheses with confidence and labeled evidence](media/screenshots/report-webview.png)
-
-### Activity Bar
-![Connections and Recent Failures trees](media/screenshots/activity-bar.png)
-
-### Investigate a log file
-![Right-click a .log file to investigate it](media/screenshots/investigate-log.png)
-
-### Approval-gated Jira issue
-![Confirmation modal before a Jira issue is created](media/screenshots/jira-approval.png)
--->
-
-_Screenshots coming soon._
+- [Source, docs and issues on GitHub](https://github.com/aniketsoni1/pipeline-failure-agent)
+- [Changelog](https://github.com/aniketsoni1/pipeline-failure-agent/blob/main/CHANGELOG.md)
+- [Report an issue](https://github.com/aniketsoni1/pipeline-failure-agent/issues)
+- License: [Apache-2.0](https://github.com/aniketsoni1/pipeline-failure-agent/blob/main/LICENSE)

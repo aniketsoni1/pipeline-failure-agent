@@ -12,3 +12,6 @@ vitest.config.ts.timestamp-*.mjs
 .env
 .env.*
 !.env.example
+
+# Written by the build, from what is in the bundle
+apps/vscode-extension/ThirdPartyNotices.txt

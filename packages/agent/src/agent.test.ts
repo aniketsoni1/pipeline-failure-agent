@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createContext } from '@pfa/connectors';
-import { investigatePlatformRun } from './index.js';
+import { runFromLogText } from '@pfa/connector-local';
+import { investigatePlatformRun, investigateRun } from './index.js';
 
 /**
  * End-to-end / integration test of the flagship cross-platform scenario:
@@ -37,5 +38,24 @@ describe('cross-platform investigation (e2e)', () => {
 
   it('throws a clear error for an unknown run id', async () => {
     await expect(investigatePlatformRun(createContext(), 'databricks', 'does-not-exist')).rejects.toThrow();
+  });
+
+  it('never mixes sample incidents or changes into a report about a real log', async () => {
+    // Before this test, any log about a renamed column was told about the invented incident DATA-184.
+    const log = [
+      '2026-12-24 06:00:03,410 ERROR sales.load Column renamed upstream',
+      'Traceback (most recent call last):',
+      "KeyError: 'customer_region'",
+      '2026-12-24 06:00:03,500 ERROR sales.load load_orders failed',
+    ].join('\n');
+    const inv = await investigateRun(createContext(), runFromLogText(log, {}, 'mine.log'));
+    expect(inv.incident.category).toBe('schema.missing_column');
+    expect(inv.incident.relatedIssues).toEqual([]);
+    const text = JSON.stringify(inv);
+    expect(text).not.toContain('DATA-184');
+    expect(text).not.toContain('ALTER TABLE raw.customers');
+    expect(text).toContain('Changes in other systems were not searched.');
+    // Line numbers match the editor: KeyError stands in line 3 of this log.
+    expect(text).toContain('(line 3)');
   });
 });

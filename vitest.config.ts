@@ -9,6 +9,8 @@ export default defineConfig({
     alias: [
       // Map "@pfa/<pkg>" -> "packages/<pkg>/src". Mirrors tsconfig "paths".
       { find: /^@pfa\/(.*)$/, replacement: resolve(rootDir, 'packages/$1/src') },
+      // The editor provides "vscode"; tests get a small stand-in for it.
+      { find: /^vscode$/, replacement: resolve(rootDir, 'apps/vscode-extension/test/vscode.ts') },
     ],
   },
   test: {

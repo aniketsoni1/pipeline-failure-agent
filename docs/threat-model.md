@@ -22,7 +22,7 @@
 
 | Threat | Vector | Mitigation |
 | --- | --- | --- |
-| Secret exfiltration | Tokens/keys in logs flow into reports or AI | Deny-by-default redaction (`@pfa/security`) at every connector ingest boundary, before the normalized model, reports, logs, or AI. Config field masking. |
+| Secret exfiltration | Tokens/keys in logs flow into reports or AI | Masking (`@pfa/security`) of the log, of the good run it is compared with, and of names and parameters from files next to it, before reports, logs, or AI. The tests send 150 made-up shapes through every kind of report. What cannot be recognised is listed in `privacy.md`. |
 | Prompt injection | "Ignore instructions…" text in logs/Jira/PRs steers the LLM | Untrusted content is wrapped in a data envelope with explicit "do not follow" framing; injection markers flagged; envelope-breaking tokens neutralized; AI output can never trigger a write tool. |
 | Unauthorized writes | Agent auto-creates/updates issues | Read/write split; writes require explicit `approve()`; default context denies. No writes in non-interactive mode unless `--yes`. |
 | Over-collection of business data | Connector returns raw rows | DB connectors prefer metadata / query plans / stats; MongoDB sampled values excluded by default; log truncation (`maxLogChars`). |

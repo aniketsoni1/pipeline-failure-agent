@@ -68,7 +68,7 @@ export function toSarif(inv: Investigation): string {
         tool: {
           driver: {
             name: 'pipeline-failure-agent',
-            informationUri: 'https://github.com/your-org/pipeline-failure-agent',
+            informationUri: 'https://github.com/aniketsoni1/pipeline-failure-agent',
             rules: [...rulesMap.values()].map((r) => ({
               id: r.id,
               name: r.name,
@@ -85,14 +85,13 @@ export function toSarif(inv: Investigation): string {
 
 /** Self-contained HTML incident report (no external assets). */
 export function toHtml(inv: Investigation): string {
-  const body = toMarkdown(inv)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  // Everything here can contain text from the log, the title included.
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const body = esc(toMarkdown(inv));
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>${inv.incident.title}</title>
+<title>${esc(inv.incident.title)}</title>
 <style>
   body{font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;color:#1b1f24}
   pre{white-space:pre-wrap;background:#0d1117;color:#e6edf3;padding:1rem;border-radius:8px;overflow:auto}

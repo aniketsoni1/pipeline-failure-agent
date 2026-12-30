@@ -1,8 +1,8 @@
 {
   "name": "pipeline-failure-agent-vscode",
   "displayName": "Pipeline Failure Agent",
-  "description": "Investigate failed data pipelines, jobs, queries and workflows — deterministic-first, with optional AI.",
-  "version": "0.1.2",
+  "description": "Find the first real error in a failed pipeline log. Works with local logs and dbt artifacts, uses rules, runs on your computer.",
+  "version": "0.1.4",
   "publisher": "AniketSoni",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
@@ -45,7 +45,7 @@
     "views": {
       "pipelineFailureAgent": [
         { "id": "pfaConnections", "name": "Connections" },
-        { "id": "pfaFailures", "name": "Recent Failures" }
+        { "id": "pfaFailures", "name": "Recorded Examples" }
       ]
     },
     "commands": [
@@ -76,23 +76,29 @@
         "pfa.redaction": {
           "type": "string",
           "enum": ["strict", "standard", "none"],
+          "enumDescriptions": [
+            "Mask passwords, tokens, keys and mail addresses",
+            "The same, but mail addresses stay readable",
+            "Mask nothing. Reports then contain every secret of the log"
+          ],
           "default": "strict",
-          "description": "Secret/PII redaction level applied before analysis."
+          "scope": "application",
+          "description": "What is masked before a log is analysed. Only your user settings count, not those of a project."
         },
         "pfa.correlate": {
           "type": "boolean",
           "default": true,
-          "description": "Correlate change events and historical incidents across connectors."
+          "description": "Look for related changes and earlier incidents. In this version only the recorded examples have any; reports about your own files never use them."
         },
         "pfa.ai.enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Enable optional AI-assisted explanation (off by default; local analysis always runs)."
+          "description": "Reserved for an optional explanation step. This version contains no AI provider, so the setting has no effect yet."
         },
         "pfa.ai.provider": {
           "type": "string",
           "default": "",
-          "description": "AI provider id (only used when pfa.ai.enabled is true)."
+          "description": "Reserved for the provider name. It has no effect yet."
         }
       }
     }
@@ -100,6 +106,7 @@
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
