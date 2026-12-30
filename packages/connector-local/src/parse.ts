@@ -1,4 +1,4 @@
-import type { CodeRef, LogEvent, Severity } from '@pfa/core';
+import { stripAnsi, type CodeRef, type LogEvent, type Severity } from '@pfa/core';
 
 /**
  * Deterministic log parser for local Python / SQL / dbt / generic text logs.
@@ -73,7 +73,8 @@ export function parseLogText(text: string, source?: string): LogEvent[] {
   let pendingCodeRef: CodeRef | undefined;
 
   for (const [index, rawLine] of lines.entries()) {
-    const line = rawLine.replace(/\s+$/, '');
+    // "\u001b[31mERROR" is an error as well.
+    const line = stripAnsi(rawLine).trimEnd();
     if (line.trim() === '') continue;
 
     const codeRef = codeRefOf(line);

@@ -16,7 +16,7 @@ import {
   earliestMeaningfulFailure,
   originOf,
 } from '@pfa/rule-engine';
-import { maskFields, redactLogEvents, type RedactionLevel } from '@pfa/security';
+import { maskFields, isSecretName, redactLogEvents, redactText, type RedactionLevel } from '@pfa/security';
 import { buildHypotheses } from './hypotheses.js';
 
 export interface InvestigationInput {
@@ -46,6 +46,9 @@ export function runInvestigation(input: InvestigationInput): Investigation {
 
   // 3. Redact secrets/PII at the boundary.
   const { events: redacted, hitCount } = redactLogEvents(input.run.logs, redaction);
+  // These names can come from a file next to the log, and they are in the title.
+  const pipeline = redactText(input.run.pipeline, redaction).text;
+  const stage = input.run.failedStage && redactText(input.run.failedStage, redaction).text;
   if (hitCount > 0) notes.push(`Redacted ${hitCount} sensitive value(s) before analysis.`);
 
   // 4–5. Segment + collapse duplicates/cascades.
@@ -94,13 +97,13 @@ export function runInvestigation(input: InvestigationInput): Investigation {
 
   const incident: Incident = {
     id: shortId('inc' + input.run.id),
-    title: `${input.run.pipeline}: ${top?.title ?? 'No failure found'}`,
+    title: `${pipeline}: ${top?.title ?? 'No failure found'}`,
     primaryPlatform: input.run.platform,
-    pipeline: input.run.pipeline,
-    failedStage: input.run.failedStage ?? earliest?.event.source,
+    pipeline,
+    failedStage: stage ?? earliest?.event.source,
     category: top?.category ?? 'unknown',
     confidence: top?.confidence ?? 'low',
-    summary: buildSummary(input.run.pipeline, top?.title, earliest?.event.message),
+    summary: buildSummary(pipeline, top?.title, earliest?.event.message),
     createdAt: new Date().toISOString(),
     hypotheses,
     relatedIssues,
@@ -119,15 +122,12 @@ export function runInvestigation(input: InvestigationInput): Investigation {
   };
 }
 
-const SECRET_NAME =
-  /(?:password|passwd|pwd|secret|token|credentials?|api[_-]?key|access[_-]?key|private[_-]?key)$/i;
-
 /** Mask the values of a comparison; the names of what changed stay readable. */
 function maskDiff(diff: RunDiff, level: RedactionLevel): RunDiff {
   if (level === 'none') return diff;
   const mask = (rows: FieldDiff[]): FieldDiff[] =>
     rows.map((row) => {
-      const secret = SECRET_NAME.test(row.key) ? ['before', 'after'] : [];
+      const secret = isSecretName(row.key) ? ['before', 'after'] : [];
       const values: Record<string, string> = {};
       if (row.before !== undefined) values.before = row.before;
       if (row.after !== undefined) values.after = row.after;
