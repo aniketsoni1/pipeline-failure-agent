@@ -15,6 +15,7 @@ import { toMarkdown } from '@pfa/reporting';
 import type { OutputFormat } from '@pfa/reporting';
 import { createCliContext } from './context.js';
 import { investigatePlatformRun, investigateRun } from '@pfa/agent';
+import pkg from '../../../package.json';
 import { emit, renderInvestigation, shouldFail } from './output.js';
 
 const program = new Command();
@@ -22,7 +23,7 @@ const program = new Command();
 program
   .name('pipeline-agent')
   .description('Deterministic-first troubleshooting agent for failed data pipelines, jobs and queries.')
-  .version('0.1.0');
+  .version(pkg.version);
 
 // ---------------------------------------------------------------- general ---
 program

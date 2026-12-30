@@ -8,8 +8,9 @@ import { createContext } from '@pfa/connectors';
  */
 export function createVsCodeContext(ext: vscode.ExtensionContext): ConnectorContext {
   const channel = vscode.window.createOutputChannel('Pipeline Failure Agent');
+  ext.subscriptions.push(channel);
   return createContext({
-    getSecret: (name) => ext.secrets.get(name),
+    getSecret: async (name) => ext.secrets.get(name),
     approve: async (req: ApprovalRequest): Promise<boolean> => {
       const choice = await vscode.window.showWarningMessage(
         `Approval required — ${req.summary}`,
