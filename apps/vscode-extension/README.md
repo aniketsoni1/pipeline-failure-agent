@@ -7,7 +7,9 @@
 
 Open a failed run's log file, or a dbt project's run artifacts, and the extension looks for the **first meaningful error** instead of the hundred errors that follow it. It classifies the error and writes a ranked report in which every finding says **how well it is supported**.
 
-> **Rules first, and private.** The analysis runs on your computer. Secrets and personal data are masked before anything is inspected. There is **no telemetry**, and version 0.1 makes **no network requests**.
+> **Did you share a report from version 0.1.2 or older?** It can contain passwords or tokens from your log. [Read what to do](https://github.com/aniketsoni1/pipeline-failure-agent/blob/main/docs/advisories/secrets-in-reports.md).
+
+> **Rules first, and private.** The analysis runs on your computer. Secrets and mail addresses are masked before anything is inspected. There is **no telemetry**, and version 0.1 makes **no network requests**.
 
 The extension and the `pipeline-agent` command-line tool use the same core, so both give the same answer.
 
@@ -28,7 +30,7 @@ The extension and the `pipeline-agent` command-line tool use the same core, so b
 - **Comparison with a good run** - shown in the recorded examples. For your own `run.log`, put a `run.meta.json` with `{ "baseline": "good.log" }` next to it.
 - **Works on a log file** - run it on the open `.log` file, or right-click a `.log` file in the Explorer.
 - **Markdown report** - save the full report as a `.md` file.
-- **Masked secrets** - passwords, tokens, keys and e-mail addresses are masked before the analysis starts. This is a safety net for known shapes, so still look at a report before you share it.
+- **Masked secrets** - passwords, tokens, keys and e-mail addresses are masked before the analysis starts, also in JSON, in commands and over several lines. It is a safety net: a secret that has no name and no known form cannot be recognised, so look at a report before you share it.
 - **Sample failures** - the side panel contains four recorded failures, so you can try the report without a real incident.
 
 ## Getting started
@@ -73,14 +75,14 @@ The report panel opens with the ranked root-cause hypotheses, each with its conf
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `pfa.redaction` | `strict` | Secret/PII redaction level applied before analysis (`strict` \| `standard` \| `none`) |
+| `pfa.redaction` | `strict` | What is masked: `strict`, `standard` (mail addresses stay) or `none`. User settings only |
 | `pfa.correlate` | `true` | Look for related changes and earlier incidents (sample data for the platforms) |
 | `pfa.ai.enabled` | `false` | Reserved for an optional explanation step. No provider is included yet |
 | `pfa.ai.provider` | `""` | Reserved for the provider name |
 
 ## Privacy
 
-The analysis runs in your VS Code environment. Secrets and personal data are masked before any content is inspected. Version 0.1 makes no network requests and sends **no telemetry**. A later version that connects to a platform will ask you first.
+The analysis runs in your VS Code environment. Secrets and mail addresses are masked before any content is inspected. Version 0.1 makes no network requests and sends **no telemetry**. A later version that connects to a platform will ask you first.
 
 See the full [privacy policy](https://aniketsoni.com/extensions/privacy/) for details.
 

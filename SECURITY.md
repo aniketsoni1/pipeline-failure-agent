@@ -2,15 +2,21 @@
 
 ## Reporting a vulnerability
 
-Please do **not** open a public issue for security problems. Email
-`security@your-org.example` (or use GitHub private vulnerability reporting). We aim
-to acknowledge within 3 business days and to provide a remediation timeline after
-triage.
+Please do **not** open a public issue for security problems. Use the
+[private report](https://github.com/aniketsoni1/pipeline-failure-agent/security/advisories/new)
+of this repository. You get an answer within a few days.
+
+## Advisories
+
+| Fixed in | What | Do you have to act? |
+| --- | --- | --- |
+| 0.1.4 | [Secrets stayed readable in reports](docs/advisories/secrets-in-reports.md) | If you shared a report: check it, and replace what it contains |
 
 ## Scope highlights
 
-- Secret redaction runs at every connector ingest boundary before analysis,
-  reporting, storage, or AI.
+- Secrets are masked before analysis, reporting, storage, or AI. This is a safety
+  net and not a guarantee; [docs/privacy.md](docs/privacy.md) says what it cannot
+  recognise.
 - Write operations require explicit approval; the default context denies them.
 - Untrusted content (logs, Jira/PR text, DB metadata) is treated as a
   prompt-injection vector and wrapped/flagged before any AI use.

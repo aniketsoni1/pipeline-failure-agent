@@ -76,8 +76,14 @@
         "pfa.redaction": {
           "type": "string",
           "enum": ["strict", "standard", "none"],
+          "enumDescriptions": [
+            "Mask passwords, tokens, keys and mail addresses",
+            "The same, but mail addresses stay readable",
+            "Mask nothing. Reports then contain every secret of the log"
+          ],
           "default": "strict",
-          "description": "Secret/PII redaction level applied before analysis."
+          "scope": "application",
+          "description": "What is masked before a log is analysed. Only your user settings count, not those of a project."
         },
         "pfa.correlate": {
           "type": "boolean",

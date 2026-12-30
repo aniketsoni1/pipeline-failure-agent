@@ -101,7 +101,7 @@ DevOps, ServiceNow, Slack, Teams) implement the same `Connector` interface.
 
 ## Security
 
-Secret/PII redaction at every ingest boundary · connection-string masking ·
+Secrets and mail addresses are masked before analysis ([what cannot be recognised](docs/privacy.md)) ·
 read-only defaults · explicit approval for writes · prompt-injection defense on all
 untrusted content · redacted audit log · **no telemetry** · local-only analysis.
 Credentials resolve through pluggable providers (env, OS keychain, VS Code

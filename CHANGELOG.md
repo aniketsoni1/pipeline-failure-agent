@@ -4,15 +4,20 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.4] - Unreleased
+## [0.1.4]
 
 ### Fixed
 
-- **Secrets that stayed readable in reports.** Version 0.1.2 did not mask a password in JSON
-  (`"password": "..."`), variables with a prefix (`SNOWFLAKE_PASSWORD=...`), Databricks, GitLab, npm and
-  fine-grained GitHub tokens, keys of AI providers, Azure storage keys and links, temporary AWS keys,
-  private keys over several lines, and everything in the comparison with a good run. All of these are
-  masked now. If you shared a report from an older version, check it for secrets.
+- **Secrets that stayed readable in reports.** Version 0.1.2 masked `password=...` in its simplest form, and little
+  else. A made-up secret was still readable for most of the 150 shapes that the tests contain now: JSON, JSON inside JSON,
+  Python and XML, names such as `SNOWFLAKE_PASSWORD` or `dbPassword`, values with blanks, `--password ...` and other
+  flags, `Authorization` headers and cookies, addresses with a password, signed links, SQL, settings of Spark, Kafka and
+  Kubernetes, and values on the next line, such as a YAML block, a command over several lines or a private key. The
+  comparison with a good run was not masked at all. **If you shared a report from an older version,
+  [read what to do](docs/advisories/secrets-in-reports.md).**
+- Lines that explain a failure stay readable: "Unexpected token: FROM" or the name of a missing secret used to be masked.
+- Masking takes time in proportion to the length of a line. A line of some hundred kilobytes could stop the editor.
+- Colours of a terminal in a log no longer hide the word ERROR.
 - Reports about your own log files no longer mention sample data. Before, a log about a renamed column
   could show the invented incident DATA-184 as a "similar prior incident", and a change event from the
   Snowflake sample. Correlation now runs only for the recorded example runs.
@@ -37,9 +42,11 @@ All notable changes to this project are documented here. The format is based on
 - The README, the Marketplace description and the side panel say which sources work with your own files
   (local logs, dbt artifacts) and which run on recorded samples (GitHub Actions, Databricks, Snowflake,
   MongoDB, Jira).
+- `pfa.redaction` counts in your user settings only, so that a project cannot switch the masking off.
 - The settings `pfa.ai.enabled` and `pfa.ai.provider` say that they have no effect yet.
 - The package contains the licence texts of the software in it (`ThirdPartyNotices.txt`).
 - `npm run typecheck:ext` checks the extension; nothing did before.
+- **Nothing is published by a push any more.** The *Release* workflow has to be started by hand.
 
 ## [0.1.2] - 2026-08-03 — VS Code extension
 

@@ -6,8 +6,8 @@
   machine / runner. No data leaves the process unless you explicitly enable AI.
 - **No telemetry.** The tool collects and transmits no usage analytics. The config
   schema pins `security.telemetry = false`.
-- **Redaction before anything else.** Secrets and PII are masked at the point every
-  connector ingests data — before analysis, storage, reporting, or AI.
+- **Masking before anything else.** Secrets and mail addresses are masked as soon as a
+  log is read - before analysis, storage, reporting, or AI.
 
 ## What is processed
 
@@ -18,6 +18,23 @@
 | Credentials | Provider only | Never written to config, reports, logs, or history. |
 | Reports you export | Where you save them | You control the destination. |
 | AI context | Nowhere in this version | No provider is included. |
+
+## What is masked, and what cannot be
+
+Masked are values that have a name (`password`, `DB_PASSWORD`, `client_secret`, `accessToken`,
+`api key`, ...) in `name=value`, JSON, YAML, Python, XML, SQL, flags, headers and addresses, also when
+the value is on the next line; private keys; and tokens with a known form, such as those of AWS, Azure,
+Google, GitHub, GitLab, Slack, Databricks, dbt Cloud, npm, Hugging Face, Vault, OpenAI and Anthropic.
+
+A program cannot recognise
+
+- a secret without a name and without a known form, for example a line of `.pgpass` or a cell of a CSV file;
+- names in other languages, such as `Kennwort`;
+- personal data other than mail addresses: names, account numbers, addresses, dates of birth;
+- a password that is an ordinary word in an ordinary sentence.
+
+So look at a report before you share it. `strict` (the default) also masks mail addresses, `standard`
+leaves them, `none` masks nothing.
 
 ## Retention & deletion
 
