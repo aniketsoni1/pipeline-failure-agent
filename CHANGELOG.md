@@ -38,6 +38,7 @@ All notable changes to this project are documented here. The format is based on
   (local logs, dbt artifacts) and which run on recorded samples (GitHub Actions, Databricks, Snowflake,
   MongoDB, Jira).
 - The settings `pfa.ai.enabled` and `pfa.ai.provider` say that they have no effect yet.
+- The package contains the licence texts of the software in it (`ThirdPartyNotices.txt`).
 - `npm run typecheck:ext` checks the extension; nothing did before.
 
 ## [0.1.2] - 2026-08-03 — VS Code extension

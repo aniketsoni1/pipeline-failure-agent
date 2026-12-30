@@ -1,6 +1,7 @@
 import { build, context } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { writeNotices } from '../../scripts/third-party-notices.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const watch = process.argv.includes('--watch');
@@ -26,6 +27,7 @@ const options = {
   outfile: 'dist/extension.js',
   external: ['vscode'],
   sourcemap: true,
+  metafile: true,
   plugins: [pfaAlias],
   logLevel: 'info',
 };
@@ -34,5 +36,6 @@ if (watch) {
   const ctx = await context(options);
   await ctx.watch();
 } else {
-  await build(options);
+  const { metafile } = await build(options);
+  writeNotices(metafile, { cwd: process.cwd(), outFile: resolve('ThirdPartyNotices.txt') });
 }
