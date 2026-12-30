@@ -1,7 +1,7 @@
 {
   "name": "pipeline-failure-agent-vscode",
   "displayName": "Pipeline Failure Agent",
-  "description": "Investigate failed data pipelines, jobs, queries and workflows — deterministic-first, with optional AI.",
+  "description": "Find the first real error in a failed pipeline log. Works with local logs and dbt artifacts, uses rules, runs on your computer.",
   "version": "0.1.2",
   "publisher": "AniketSoni",
   "license": "Apache-2.0",
@@ -45,7 +45,7 @@
     "views": {
       "pipelineFailureAgent": [
         { "id": "pfaConnections", "name": "Connections" },
-        { "id": "pfaFailures", "name": "Recent Failures" }
+        { "id": "pfaFailures", "name": "Recorded Examples" }
       ]
     },
     "commands": [

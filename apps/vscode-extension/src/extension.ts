@@ -89,7 +89,7 @@ export function activate(ext: vscode.ExtensionContext): void {
       }
       const body = toMarkdown(lastInvestigation);
       const res = await new JiraConnector().createFromReport(ctx, lastInvestigation.incident.title, body);
-      if (res.ok) vscode.window.showInformationMessage(`Created ${res.value.key}`);
+      if (res.ok) vscode.window.showInformationMessage('Demonstration only: the approval step works, but this version creates no real Jira issue.');
       else vscode.window.showWarningMessage(res.error.message);
     }),
   );

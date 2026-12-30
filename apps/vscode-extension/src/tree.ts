@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { listPlatforms, getConnector } from '@pfa/connectors';
+import { SAMPLE_PLATFORMS } from '@pfa/agent';
 
 /** Connections tree — one node per available connector platform. */
 export class ConnectionsProvider implements vscode.TreeDataProvider<ConnNode> {
@@ -14,7 +15,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnNode> {
   getChildren(): ConnNode[] {
     return listPlatforms().map((p) => {
       const c = getConnector(p);
-      const item = new ConnNode(p, [...(c?.capabilities ?? [])].join(', '));
+      const item = new ConnNode(p, SAMPLE_PLATFORMS.has(p) ? 'sample data only' : [...(c?.capabilities ?? [])].join(', '));
       return item;
     });
   }

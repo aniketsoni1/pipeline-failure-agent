@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- Reports about your own log files no longer mention sample data. Before, a log about a renamed column
+  could show the invented incident DATA-184 as a "similar prior incident", and a change event from the
+  Snowflake sample. Correlation now runs only for the recorded example runs.
+- Line numbers in the report start at 1, like in the editor. They were one too low.
+- The Jira command says that it is a demonstration. It showed "Created DATA-..." although no issue was created.
+
+### Changed
+
+- The README, the Marketplace description and the side panel say which sources work with your own files
+  (local logs, dbt artifacts) and which run on recorded samples (GitHub Actions, Databricks, Snowflake,
+  MongoDB, Jira).
+
 ## [0.1.2] - 2026-08-03 — VS Code extension
 
 Metadata-only patch release of the VS Code extension. No functional changes to
