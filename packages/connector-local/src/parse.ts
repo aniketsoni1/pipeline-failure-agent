@@ -20,9 +20,23 @@ const ERROR_PATTERNS: RegExp[] = [
   /\bfailed\b|\bfatal\b/i,
 ];
 
+/**
+ * Totals of a good run. "12 passed, 0 failed" and "ERROR=0" contain the words of
+ * a failure and say the opposite, so they are taken out before a line is judged.
+ */
+const ZERO_COUNTS: RegExp[] = [
+  /\b(?:0|no|zero)\s+(?:tests?\s+|rows?\s+|records?\s+|tasks?\s+)?(?:failed|failures?|errors?|fatal)\b/gi,
+  /\b(?:\w+[_-])?(?:failed|failures?|errors?|fatal)(?:[_-]\w+)?\s*[=:]\s*0(?![\d.]*[1-9])\b/gi,
+];
+
+function withoutZeroCounts(line: string): string {
+  return ZERO_COUNTS.reduce((text, re) => text.replace(re, ''), line);
+}
+
 const CODEREF_RE = /File "([^"]+)", line (\d+)(?:, in (\S+))?/;
 
-function severityOf(line: string): Severity {
+function severityOf(rawLine: string): Severity {
+  const line = withoutZeroCounts(rawLine);
   const m = line.match(LEVEL_TOKEN);
   if (m) {
     const t = m[1]!.toUpperCase();
@@ -48,14 +62,17 @@ function codeRefOf(line: string): CodeRef | undefined {
   return { path: m[1]!, line: Number(m[2]), symbol: m[3] };
 }
 
-/** Parse raw log text into normalized LogEvents. Empty lines are dropped. */
+/**
+ * Parse raw log text into normalized LogEvents. Empty lines are dropped, but
+ * still counted, so that `line` is the line the user sees in the editor.
+ */
 export function parseLogText(text: string, source?: string): LogEvent[] {
   const lines = text.split(/\r?\n/);
   const events: LogEvent[] = [];
   let seq = 0;
   let pendingCodeRef: CodeRef | undefined;
 
-  for (const rawLine of lines) {
+  for (const [index, rawLine] of lines.entries()) {
     const line = rawLine.replace(/\s+$/, '');
     if (line.trim() === '') continue;
 
@@ -68,6 +85,7 @@ export function parseLogText(text: string, source?: string): LogEvent[] {
     const severity = severityOf(line);
     const event: LogEvent = {
       seq: seq++,
+      line: index + 1,
       severity,
       message: line.trim(),
       redacted: false,

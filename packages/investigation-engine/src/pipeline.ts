@@ -2,14 +2,21 @@ import {
   shortId,
   type ChangeEvent,
   type ExternalIssue,
+  type FieldDiff,
   type Incident,
   type Investigation,
   type RunDetail,
   type RunDiff,
   type SourceRef,
 } from '@pfa/core';
-import { classify, dedupErrors, diffRuns, earliestMeaningfulFailure } from '@pfa/rule-engine';
-import { redactLogEvents, type RedactionLevel } from '@pfa/security';
+import {
+  classify,
+  dedupErrors,
+  diffRuns,
+  earliestMeaningfulFailure,
+  originOf,
+} from '@pfa/rule-engine';
+import { maskFields, redactLogEvents, type RedactionLevel } from '@pfa/security';
 import { buildHypotheses } from './hypotheses.js';
 
 export interface InvestigationInput {
@@ -50,15 +57,24 @@ export function runInvestigation(input: InvestigationInput): Investigation {
   }
 
   // 6–7. Earliest meaningful failure + locate.
-  const earliest = earliestMeaningfulFailure(meaningful, input.run.platform);
+  const origin = originOf(redacted, input.run.platform);
+  const earliest = earliestMeaningfulFailure(meaningful, origin);
 
   // 8. Classify.
-  const classification = classify(meaningful, input.run.platform);
+  const classification = classify(meaningful, origin);
 
   // 10. Compare against baseline.
   let diff: RunDiff | undefined;
   if (input.baseline) {
-    diff = diffRuns(input.run, input.baseline);
+    // The comparison ends up in the report as well, so its texts are masked. The
+    // values are compared first: that a password changed is worth knowing.
+    diff = maskDiff(
+      diffRuns(
+        { ...input.run, logs: redacted },
+        { ...input.baseline, logs: redactLogEvents(input.baseline.logs, redaction).events },
+      ),
+      redaction,
+    );
   } else {
     notes.push('No baseline run provided; add one with --baseline for stronger correlation.');
   }
@@ -66,14 +82,19 @@ export function runInvestigation(input: InvestigationInput): Investigation {
   // 11–15. Correlate + rank hypotheses.
   const changes = input.changes ?? [];
   const relatedIssues = input.relatedIssues ?? [];
-  const hypotheses = buildHypotheses({ classification, earliest, diff, changes, relatedIssues });
+  // Without a single error line there is nothing to explain. A guess about a run
+  // that may well have succeeded is worse than saying so.
+  const hypotheses =
+    meaningful.length > 0
+      ? buildHypotheses({ classification, earliest, diff, changes, relatedIssues })
+      : [];
 
   const top = hypotheses[0];
   const target: SourceRef = input.run.sourceRef;
 
   const incident: Incident = {
     id: shortId('inc' + input.run.id),
-    title: `${input.run.pipeline}: ${top?.title ?? 'Unclassified failure'}`,
+    title: `${input.run.pipeline}: ${top?.title ?? 'No failure found'}`,
     primaryPlatform: input.run.platform,
     pipeline: input.run.pipeline,
     failedStage: input.run.failedStage ?? earliest?.event.source,
@@ -98,8 +119,33 @@ export function runInvestigation(input: InvestigationInput): Investigation {
   };
 }
 
+const SECRET_NAME =
+  /(?:password|passwd|pwd|secret|token|credentials?|api[_-]?key|access[_-]?key|private[_-]?key)$/i;
+
+/** Mask the values of a comparison; the names of what changed stay readable. */
+function maskDiff(diff: RunDiff, level: RedactionLevel): RunDiff {
+  if (level === 'none') return diff;
+  const mask = (rows: FieldDiff[]): FieldDiff[] =>
+    rows.map((row) => {
+      const secret = SECRET_NAME.test(row.key) ? ['before', 'after'] : [];
+      const values: Record<string, string> = {};
+      if (row.before !== undefined) values.before = row.before;
+      if (row.after !== undefined) values.after = row.after;
+      return { key: row.key, ...maskFields(values, secret, level) };
+    });
+  return {
+    ...diff,
+    changedParameters: mask(diff.changedParameters),
+    changedConfig: mask(diff.changedConfig),
+    changedDependencies: mask(diff.changedDependencies),
+    environmentDeltas: mask(diff.environmentDeltas),
+  };
+}
+
 function buildSummary(pipeline: string, title?: string, firstError?: string): string {
-  if (!title) return `No meaningful failure could be isolated for ${pipeline}.`;
+  if (!title) {
+    return `No error was found in the log of ${pipeline}. Either the run succeeded, or the failure was reported somewhere else.`;
+  }
   const cause = firstError ? ` The earliest meaningful error was: ${firstError}` : '';
   return `${pipeline} failed with probable cause: ${title}.${cause}`;
 }

@@ -1,4 +1,4 @@
-import type { Evidence, Investigation, RootCauseHypothesis } from '@pfa/core';
+import { logLineOf, type Evidence, type Investigation, type RootCauseHypothesis } from '@pfa/core';
 
 const EVIDENCE_LABEL: Record<Evidence['kind'], string> = {
   confirmed: '✓ Confirmed',
@@ -40,6 +40,12 @@ function hypothesisBlock(h: RootCauseHypothesis, index: number): string {
   ]
     .filter((l) => l !== '')
     .join('\n');
+}
+
+/** A fence longer than any run of backticks inside, so a log cannot close it. */
+function fenceFor(lines: string[]): string {
+  const longest = Math.max(0, ...lines.flatMap((l) => (l.match(/`+/g) ?? []).map((run) => run.length)));
+  return '`'.repeat(Math.max(3, longest + 1));
 }
 
 /** Render a full incident report in Markdown. Safe to write to disk or Jira. */
@@ -111,14 +117,16 @@ export function toMarkdown(inv: Investigation): string {
     lines.push('');
   }
 
-  lines.push('## Evidence stream');
-  lines.push('');
-  lines.push('The deduped, redacted error lines that drove this analysis:');
-  lines.push('');
-  lines.push('```text');
-  for (const e of inv.meaningfulErrors) lines.push(`[${e.seq}] ${e.message}`);
-  lines.push('```');
-  lines.push('');
+  if (inv.meaningfulErrors.length) {
+    const stream = inv.meaningfulErrors.map((e) => `[line ${logLineOf(e)}] ${e.message}`);
+    const fence = fenceFor(stream);
+    lines.push('## Evidence stream');
+    lines.push('');
+    lines.push('The deduped, redacted error lines that drove this analysis:');
+    lines.push('');
+    lines.push(`${fence}text`, ...stream, fence);
+    lines.push('');
+  }
 
   if (inv.notes.length) {
     lines.push('## Notes');

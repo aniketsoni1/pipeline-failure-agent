@@ -69,6 +69,11 @@ export interface CodeRef {
 export interface LogEvent {
   /** Monotonic index within the retrieved log stream. */
   seq: number;
+  /**
+   * Line in the file the event came from, starting at 1 like in an editor. It
+   * differs from `seq`, which does not count empty lines.
+   */
+  line?: number;
   timestamp?: string;
   severity: Severity;
   message: string;
@@ -148,7 +153,14 @@ export interface Evidence {
   statement: string;
   sourceRef?: SourceRef;
   logSeq?: number;
+  /** Line in the log file, starting at 1. */
+  logLine?: number;
   codeRef?: CodeRef;
+}
+
+/** Where an event stands in its log, in the words of a report. */
+export function logLineOf(event: Pick<LogEvent, 'seq' | 'line'>): number {
+  return event.line ?? event.seq + 1;
 }
 
 export interface RootCauseHypothesis {

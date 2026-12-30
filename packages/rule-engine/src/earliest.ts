@@ -1,5 +1,5 @@
-import type { LogEvent, Platform } from '@pfa/core';
-import { runSignatures, type SignatureMatch } from './classify.js';
+import type { LogEvent } from '@pfa/core';
+import { runSignatures, type LogOrigin, type SignatureMatch } from './classify.js';
 import { isCascade } from './dedup.js';
 
 /**
@@ -17,7 +17,7 @@ export interface EarliestFailure {
 
 export function earliestMeaningfulFailure(
   events: LogEvent[],
-  platform?: Platform,
+  platform?: LogOrigin,
 ): EarliestFailure | undefined {
   const errors = events
     .filter((e) => e.severity === 'error' || e.severity === 'fatal')
